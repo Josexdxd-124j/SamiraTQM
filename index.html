@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+  <title>Viaje entre Recuerdos ✨</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+    #c { position: fixed; inset: 0; display: block; }
+
+    .pill {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      padding: 7px 20px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.11);
+      color: rgba(220,195,255,0.85);
+      font: 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      z-index: 100;
+      text-shadow: 0 0 16px rgba(180,120,255,0.8);
+      pointer-events: none;
+    }
+
+    .go-galaxy {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(200,140,255,0.4);
+      background: rgba(90,35,160,0.2);
+      color: #f0d8ff;
+      font: 13px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 3px;
+      text-decoration: none;
+      text-transform: uppercase;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 100;
+      transition: all 0.28s;
+      box-shadow: 0 0 20px rgba(150,80,255,0.18);
+      white-space: nowrap;
+    }
+    .go-galaxy:hover, .go-galaxy:active {
+      background: rgba(150,80,230,0.32);
+      box-shadow: 0 0 34px rgba(180,100,255,0.55);
+    }
+
+    /* Hint toque */
+    #tap-hint {
+      position: fixed;
+      bottom: 65px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(190,150,255,0.50);
+      font: 10px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 2.5px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 100;
+      white-space: nowrap;
+      transition: opacity 2.2s ease;
+    }
+
+    /* ===================== LIGHTBOX ===================== */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #lb-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 0, 18, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #lb-frame {
+      position: relative;
+      z-index: 1;
+      opacity: 0;
+      transform: scale(0.78) translateY(30px);
+      transition:
+        opacity   0.40s ease,
+        transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #lb-img {
+      display: block;
+      max-width: clamp(260px, 88vw, 860px);
+      max-height: 78vh;
+      border-radius: 20px;
+      border: 2px solid rgba(200,140,255,0.60);
+      object-fit: contain;
+    }
+
+    /* Botón cerrar */
+    #lb-close {
+      position: absolute;
+      top: -15px;
+      right: -15px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(200,140,255,0.40);
+      background: rgba(28, 6, 68, 0.92);
+      color: #ddc0ff;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      transition: background 0.22s, box-shadow 0.22s, transform 0.22s;
+    }
+    #lb-close:hover {
+      background: rgba(110,45,200,0.92);
+      box-shadow: 0 0 22px rgba(180,100,255,0.75);
+      transform: scale(1.12) rotate(90deg);
+    }
+
+    /* Estado abierto */
+    #lightbox.open              { pointer-events: auto; }
+    #lightbox.open #lb-backdrop { opacity: 1; }
+    #lightbox.open #lb-frame    { opacity: 1; transform: scale(1) translateY(0); }
+
+    /* Pulso de brillo en la foto */
+    @keyframes glowPulse {
+      0%,100% { box-shadow: 0 0 35px rgba(160,80,255,0.50), 0 0 80px rgba(100,40,200,0.22), 0 20px 55px rgba(0,0,0,0.75); }
+      50%     { box-shadow: 0 0 65px rgba(190,110,255,0.75), 0 0 130px rgba(130,55,220,0.35), 0 20px 55px rgba(0,0,0,0.75); }
+    }
+    #lightbox.open #lb-img {
+      animation: glowPulse 3.5s ease-in-out infinite;
+    }
+
+    /* Contador de foto (opcional, encima de la imagen) */
+    #lb-label {
+      position: absolute;
+      bottom: -32px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(200,160,255,0.55);
+      font: 10px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 3px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div class="pill">
+  <h1>.........🤍FELIZ CUMPLEAÑOS🤍.........</h1>
+  <br>
+  ✦ LAS PERSONAS CAMBIAN , LOS CAMINOS SE SEPARAN<br>
+  Y LOS AÑOS PASAN , PERO LOS RECUERDOS SIEMPRE <br>
+  ENCUENTRAN UN LUGAR DONDE QUEDARSE , GRACIAS POR<br>
+  PERMITIRME COMPARTIR ALGUNOS CAPITULOS DE TU HISTORIA<br>
+  ESPERO QUE CUANDO VUELVAS A MIRAR ESTAS FOTOS <br>
+  PUEDAS SONREIR Y RECORDAR QUE HUBO PERSONAS QUE<br>
+  SIEMPRE DESEARON VERTE FELIZ , EN ESPECIAL YO SOY<br>
+  UNA DE ELLAS , PORQUE SI ME IMPORTAS MUCHO 🥺 ✦<br>
+</div>
+<a href="./pages/galaxia.html" class="go-galaxy">🌸Si alguna vez lo olvidas... haz un click aca🌌</a>
+<div id="tap-hint">✦ toca una foto para verla ✦</div>
+
+<!-- Lightbox -->
+<div id="lightbox">
+  <div id="lb-backdrop"></div>
+  <div id="lb-frame">
+    <img id="lb-img" src="" alt="Recuerdo"/>
+    <button id="lb-close" aria-label="Cerrar">✕</button>
+    <div id="lb-label">✦ recuerdo ✦</div>
+  </div>
+</div>
+
+<audio id="audio" loop>
+  <source src="./sond/audio-fondo.mp3" type="audio/mpeg" />
+</audio>
+
+<script>
+/* =============================================================
+   ★  PON AQUÍ LOS NOMBRES DE TUS FOTOS  ★
+   ============================================================= */
+const FOTOS = [
+  "./img/foto1.jpeg", "./img/foto2.jpeg", "./img/foto3.jpeg", "./img/foto4.jpeg", "./img/foto5.jpeg",
+  "./img/foto6.jpeg", "./img/foto7.jpeg", "./img/foto8.jpeg", "./img/foto9.jpeg", "./img/foto16.jpeg",
+  "./img/foto11.jpeg", "./img/foto10.jpeg", "./img/foto12.jpeg", "./img/foto13.jpeg", "./img/foto14.jpeg",
+  "./img/foto15.jpeg", 
+];
+
+/* ---- Ajustes ---- */
+const SPEED = 3;
+const GAP   = 420;
+const FOV   = 500;
+const BASE  = 160;   // tamaño base de las fotos
+
+/* ============================================================= */
+const LOOP_Z = FOTOS.length * GAP;
+const DPR    = Math.min(window.devicePixelRatio || 1, 2);
+
+const c   = document.getElementById('c');
+const ctx = c.getContext('2d');
+let W, H, CX, CY, nebCanvas;
+
+function resize() {
+  W = innerWidth; H = innerHeight;
+  c.width  = W * DPR; c.height = H * DPR;
+  c.style.width  = W + 'px';
+  c.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  CX = W / 2; CY = H / 2;
+  buildNebula();
+}
+
+function p3(x, y, z) {
+  const s = FOV / Math.max(z, 1);
+  return { sx: CX + x * s, sy: CY + y * s, s };
+}
+
+function buildNebula() {
+  nebCanvas = document.createElement('canvas');
+  nebCanvas.width = W; nebCanvas.height = H;
+  const nc = nebCanvas.getContext('2d');
+  [
+    { rx:0.15, ry:0.25, r:0.42, c:'rgba(65,10,110,0.15)'  },
+    { rx:0.85, ry:0.72, r:0.36, c:'rgba(110,10,65,0.12)'  },
+    { rx:0.50, ry:0.50, r:0.50, c:'rgba(28,6,65,0.10)'    },
+    { rx:0.08, ry:0.85, r:0.32, c:'rgba(42,28,118,0.12)'  },
+    { rx:0.92, ry:0.12, r:0.30, c:'rgba(88,18,78,0.11)'   },
+    { rx:0.38, ry:0.78, r:0.30, c:'rgba(55,8,92,0.10)'    },
+    { rx:0.70, ry:0.35, r:0.28, c:'rgba(30,15,80,0.09)'   },
+  ].forEach(b => {
+    const bx = b.rx*W, by = b.ry*H, br = b.r * Math.max(W, H);
+    const g  = nc.createRadialGradient(bx, by, 0, bx, by, br);
+    g.addColorStop(0, b.c); g.addColorStop(1, 'transparent');
+    nc.fillStyle = g; nc.fillRect(0, 0, W, H);
+  });
+}
+
+/* ---- Estrellas ---- */
+const STAR_N = 1100;
+function mkStar() {
+  return {
+    x:  (Math.random()-0.5) * 2800,
+    y:  (Math.random()-0.5) * 2800,
+    z:  Math.random() * 2100 + 80,
+    br: Math.random() * 0.55 + 0.3,
+  };
+}
+const stars = Array.from({length: STAR_N}, mkStar);
+
+/* ---- Imágenes ---- */
+const imgs = FOTOS.map(src => { const i = new Image(); i.src = src; return i; });
+function rnd(r) { return (Math.random() - 0.5) * 2 * r; }
+
+const photos = FOTOS.map((_, i) => ({
+  img: imgs[i],
+  z:   600 + i * GAP,
+  x:   rnd(520),   // dispersión lateral (izq/der)
+  y:   rnd(65),    // muy poca dispersión vertical → al frente
+  rot: rnd(0.13),
+}));
+
+/* ---- Cometas ---- */
+const comets = [];
+let cTick = 260;
+function spawnComet() {
+  const fr  = Math.random() > 0.5;
+  const spd = 7 + Math.random() * 8;
+  const ang = (Math.random() * 28 + 4) * (Math.PI / 180) * (Math.random() > 0.5 ? 1 : -1);
+  comets.push({
+    x: fr ? W + 70 : -70, y: Math.random() * H * 0.60 + H * 0.05,
+    vx: (fr ? -1 : 1) * spd * Math.cos(ang),
+    vy: spd * Math.sin(ang),
+    life: 1, len: 100 + Math.random() * 150,
+  });
+}
+
+/* ---- Rect redondeado ---- */
+function rrect(cx, x, y, w, h, r) {
+  r = Math.min(r, w/2, h/2, 2);
+  cx.beginPath();
+  cx.moveTo(x+r, y);
+  cx.lineTo(x+w-r, y);   cx.arcTo(x+w, y,   x+w, y+r,   r);
+  cx.lineTo(x+w, y+h-r); cx.arcTo(x+w, y+h, x+w-r, y+h, r);
+  cx.lineTo(x+r, y+h);   cx.arcTo(x,   y+h, x, y+h-r,   r);
+  cx.lineTo(x, y+r);     cx.arcTo(x,   y,   x+r, y,      r);
+  cx.closePath();
+}
+
+/* ---- Datos de clic ---- */
+let drawnPhotos = [];
+let camZ = 0, nebOffset = 0;
+
+/* =============================================================
+   BUCLE PRINCIPAL
+   ============================================================= */
+function frame() {
+  requestAnimationFrame(frame);
+  camZ += SPEED;
+  nebOffset += 0.12;
+
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(nebCanvas,
+    Math.sin(nebOffset * 0.0018) * 18,
+    Math.cos(nebOffset * 0.0014) * 12,
+    W, H);
+
+  /* Estrellas */
+  for (const s of stars) {
+    s.z -= SPEED * 0.68;
+    if (s.z < 1) { Object.assign(s, mkStar()); continue; }
+    const cur  = p3(s.x, s.y, s.z);
+    const prev = p3(s.x, s.y, s.z + SPEED * 1.4);
+    if (cur.sx < -4 || cur.sx > W+4 || cur.sy < -4 || cur.sy > H+4) continue;
+    const a = s.br * Math.min(1, (1 - s.z / 2200) * 1.35);
+    if (a < 0.02) continue;
+    ctx.save();
+    ctx.strokeStyle = `rgba(215,205,255,${a.toFixed(3)})`;
+    ctx.lineWidth   = Math.max(0.4, 1.9 * cur.s * s.br);
+    ctx.lineCap     = 'round';
+    ctx.beginPath(); ctx.moveTo(prev.sx, prev.sy); ctx.lineTo(cur.sx, cur.sy);
+    ctx.stroke(); ctx.restore();
+  }
+
+  /* Cometas */
+  if (--cTick <= 0) { spawnComet(); cTick = (210 + Math.random() * 280) | 0; }
+  for (let i = comets.length - 1; i >= 0; i--) {
+    const cm = comets[i];
+    cm.x += cm.vx; cm.y += cm.vy; cm.life -= 0.012;
+    if (cm.life <= 0 || cm.x < -400 || cm.x > W+400 || cm.y < -200 || cm.y > H+200) {
+      comets.splice(i, 1); continue;
+    }
+    const sp = Math.hypot(cm.vx, cm.vy);
+    const tx = -cm.vx / sp * cm.len, ty = -cm.vy / sp * cm.len;
+    ctx.save();
+    const tg = ctx.createLinearGradient(cm.x, cm.y, cm.x+tx, cm.y+ty);
+    tg.addColorStop(0,    `rgba(255,248,200,${cm.life})`);
+    tg.addColorStop(0.35, `rgba(220,180,255,${cm.life * 0.4})`);
+    tg.addColorStop(1,    'rgba(160,120,255,0)');
+    ctx.strokeStyle = tg; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(cm.x, cm.y); ctx.lineTo(cm.x+tx, cm.y+ty); ctx.stroke();
+    ctx.shadowColor = 'rgba(255,240,160,0.95)'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(cm.x, cm.y, 2.6, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,252,225,${cm.life})`; ctx.fill();
+    ctx.restore();
+  }
+
+  /* Fotos */
+  drawnPhotos = [];
+  for (const ph of photos) {
+    if (ph.z - camZ < -380) {
+      ph.z += LOOP_Z;
+      ph.x  = rnd(520);
+      ph.y  = rnd(65);
+      ph.rot = rnd(0.13);
+    }
+  }
+
+  const visible = photos
+    .map(ph => ({ ph, rz: ph.z - camZ }))
+    .filter(({rz}) => rz > 5 && rz < 3300)
+    .sort((a, b) => b.rz - a.rz);
+
+  for (const {ph, rz} of visible) {
+    if (!ph.img.complete || !ph.img.naturalWidth) continue;
+    const pr   = p3(ph.x, ph.y, rz);
+    const pw   = BASE * pr.s;
+    const ph_h = pw * 0.75;
+    if (pw < 4) continue;
+
+    let alpha = 1;
+    if (rz > 2200) alpha = 1 - (rz - 2200) / 180;
+    if (rz < 165)  alpha = (rz - 6) / 159;
+    alpha = Math.max(0, Math.min(1, alpha));
+    if (alpha < 0.01) continue;
+
+    const rot = ph.rot * Math.min(1, rz / 1100);
+    const rc  = Math.max(1.5, 14 * pr.s);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(pr.sx, pr.sy);
+    ctx.rotate(rot);
+
+    // Halo
+    ctx.save();
+    ctx.shadowColor = 'rgba(175,90,255,0.72)';
+    ctx.shadowBlur  = Math.max(10, 42 * pr.s);
+    ctx.fillStyle   = 'rgba(0,0,0,0.001)';
+    rrect(ctx, -pw/2-1.5, -ph_h/2-1.5, pw+3, ph_h+3, rc+1.5);
+    ctx.fill(); ctx.restore();
+
+    // Foto
+    ctx.save();
+    rrect(ctx, -pw/2, -ph_h/2, pw, ph_h, rc);
+    ctx.clip();
+    ctx.drawImage(ph.img, -pw/2, -ph_h/2, pw, ph_h);
+    ctx.restore();
+
+    // Borde
+    ctx.save();
+    ctx.strokeStyle = `rgba(205,158,255,${0.82 * alpha})`;
+    ctx.lineWidth   = Math.max(1, 2.4 * pr.s);
+    ctx.shadowColor = 'rgba(195,140,255,0.95)';
+    ctx.shadowBlur  = 16;
+    rrect(ctx, -pw/2, -ph_h/2, pw, ph_h, rc);
+    ctx.stroke(); ctx.restore();
+
+    ctx.restore();
+
+    // Guardar para detección de clic
+    drawnPhotos.push({ img: ph.img, cx: pr.sx, cy: pr.sy, hw: pw/2, hh: ph_h/2, rot, alpha });
+  }
+
+  // Viñeta
+  const vg = ctx.createRadialGradient(CX, CY, Math.min(W,H)*0.27, CX, CY, Math.min(W,H)*0.82);
+  vg.addColorStop(0, 'transparent');
+  vg.addColorStop(1, 'rgba(0,0,0,0.58)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/* =============================================================
+   LIGHTBOX
+   ============================================================= */
+const lightbox   = document.getElementById('lightbox');
+const lbImg      = document.getElementById('lb-img');
+const lbClose    = document.getElementById('lb-close');
+const lbBackdrop = document.getElementById('lb-backdrop');
+
+function showLightbox(img) {
+  lbImg.src = img.src;
+  // Pequeño delay para que el navegador cargue el src antes de animar
+  requestAnimationFrame(() => lightbox.classList.add('open'));
+}
+
+function hideLightbox() {
+  lightbox.classList.remove('open');
+  setTimeout(() => { lbImg.src = ''; }, 460);
+}
+
+lbClose.addEventListener('click', hideLightbox);
+lbBackdrop.addEventListener('click', hideLightbox);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideLightbox(); });
+
+/* =============================================================
+   DETECCIÓN DE CLIC / TOQUE
+   ============================================================= */
+function handleTap(mx, my) {
+  // De frente (último dibujado = más cercano) hacia atrás
+  for (let i = drawnPhotos.length - 1; i >= 0; i--) {
+    const pd  = drawnPhotos[i];
+    if (pd.alpha < 0.30) continue;
+    const dx  = mx - pd.cx;
+    const dy  = my - pd.cy;
+    const cos = Math.cos(-pd.rot);
+    const sin = Math.sin(-pd.rot);
+    const lx  = dx * cos - dy * sin;
+    const ly  = dx * sin + dy * cos;
+    if (Math.abs(lx) <= pd.hw && Math.abs(ly) <= pd.hh) {
+      showLightbox(pd.img);
+      return;
+    }
+  }
+}
+
+c.addEventListener('click', e => {
+  const r = c.getBoundingClientRect();
+  handleTap(e.clientX - r.left, e.clientY - r.top);
+});
+
+c.addEventListener('touchend', e => {
+  e.preventDefault();
+  const r = c.getBoundingClientRect();
+  const t = e.changedTouches[0];
+  handleTap(t.clientX - r.left, t.clientY - r.top);
+}, { passive: false });
+
+/* Cursor puntero al pasar sobre una foto (escritorio) */
+c.addEventListener('mousemove', e => {
+  const r  = c.getBoundingClientRect();
+  const mx = e.clientX - r.left;
+  const my = e.clientY - r.top;
+  let over = false;
+  for (let i = drawnPhotos.length - 1; i >= 0; i--) {
+    const pd  = drawnPhotos[i];
+    if (pd.alpha < 0.30) continue;
+    const dx  = mx - pd.cx, dy = my - pd.cy;
+    const cos = Math.cos(-pd.rot), sin = Math.sin(-pd.rot);
+    if (Math.abs(dx*cos - dy*sin) <= pd.hw && Math.abs(dx*sin + dy*cos) <= pd.hh) {
+      over = true; break;
+    }
+  }
+  c.style.cursor = over ? 'pointer' : 'default';
+});
+
+/* =============================================================
+   AUDIO AUTOMÁTICO
+   ============================================================= */
+const audio = document.getElementById('audio');
+audio.volume = 0.45;
+let audioOn = false;
+
+function tryPlay() {
+  if (audioOn) return;
+  audio.play().then(() => { audioOn = true; }).catch(() => {});
+}
+
+// Intentar al cargar
+window.addEventListener('load', tryPlay);
+
+// Fallback: primera interacción del usuario
+['click', 'touchstart', 'keydown'].forEach(ev =>
+  document.addEventListener(ev, tryPlay, { once: true })
+);
+
+/* =============================================================
+   HINT — desaparece a los 5s
+   ============================================================= */
+const tapHint = document.getElementById('tap-hint');
+setTimeout(() => {
+  tapHint.style.opacity = '0';
+  setTimeout(() => tapHint.remove(), 2300);
+}, 5000);
+
+/* =============================================================
+   INIT
+   ============================================================= */
+resize();
+addEventListener('resize', resize);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
